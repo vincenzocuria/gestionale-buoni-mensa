@@ -18,7 +18,7 @@ import { filtraPeriodo, oggiLocale, PERIODO_VUOTO, type Periodo } from "@/lib/pa
 import { alternaOrdine, ORDINE_PREDEFINITO, ordinaVoci, type OrdineElenco } from "@/lib/pagamenti/ordina"
 import { PER_PAGINA, SCELTE_PER_PAGINA, slicePagina } from "@/lib/pagamenti/pagina"
 import { storicoPersona } from "@/lib/pagamenti/storico"
-import { compattaElenco, contaFiltri, filtraVoci } from "@/lib/pagamenti/voci"
+import { compattaElenco, contaFiltri, filtraVoci, righeDelleVoci } from "@/lib/pagamenti/voci"
 import type { AzioneConsegna, DettaglioConsegna, FiltroElenco, Kpi, RigaElenco, RiepilogoImport as Riepilogo } from "@/lib/pagamenti/tipi"
 
 type Carico = {
@@ -98,10 +98,11 @@ export function RegistroMensa() {
   const anni = useMemo(() => anniSelezionabili(carico?.righe.map((riga) => riga.annoScolastico) ?? []), [carico])
   const annoAttivo = anno && anni.includes(anno) ? anno : annoPredefinito(anni)
   const delAnno = useMemo(() => (carico ? righeDellAnno(carico.righe, annoAttivo) : []), [carico, annoAttivo])
-  const kpi = useMemo(() => calcolaKpi(delAnno), [delAnno])
   const analisi = useMemo(() => analizzaBlocchetti(delAnno), [delAnno])
   const voci = useMemo(() => compattaElenco(delAnno, analisi), [delAnno, analisi])
   const nelPeriodo = useMemo(() => filtraPeriodo(voci, periodo), [voci, periodo])
+  // Le card contano quello che si sta guardando: anno, periodo e ricerca (non il filtro della card stessa).
+  const kpi = useMemo(() => calcolaKpi(righeDelleVoci(filtraVoci(nelPeriodo, "tutti", ricerca))), [nelPeriodo, ricerca])
   const visibili = useMemo(() => filtraVoci(nelPeriodo, filtro, ricerca), [nelPeriodo, filtro, ricerca])
   const ordinate = useMemo(() => ordinaVoci(visibili, ordine), [visibili, ordine])
   const conteggi = useMemo(() => contaFiltri(nelPeriodo, ricerca), [nelPeriodo, ricerca])
@@ -206,18 +207,23 @@ export function RegistroMensa() {
             }}
           />
         ) : null}
-        {carico ? <StrisciaKpi kpi={kpi} /> : null}
+        {carico ? (
+          <StrisciaKpi
+            kpi={kpi}
+            conteggi={conteggi}
+            filtro={filtro}
+            onFiltro={(scelto) => {
+              setFiltro(scelto)
+              setPagina(1)
+            }}
+          />
+        ) : null}
         <BarraStrumenti
           filtro={filtro}
           ricerca={ricerca}
-          conteggi={conteggi}
           importando={importando}
           anno={annoAttivo}
           periodo={periodo}
-          onFiltro={(scelto) => {
-            setFiltro(scelto)
-            setPagina(1)
-          }}
           onRicerca={(valore) => {
             setRicerca(valore)
             setPagina(1)
@@ -232,7 +238,7 @@ export function RegistroMensa() {
             setPagina(1)
           }}
         />
-        {riepilogo ? <RiepilogoImport riepilogo={riepilogo} /> : null}
+        {riepilogo ? <RiepilogoImport riepilogo={riepilogo} onChiudi={() => setRiepilogo(null)} /> : null}
         {erroreImport ? (
           <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
             {erroreImport}

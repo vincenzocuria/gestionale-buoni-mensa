@@ -48,6 +48,20 @@ export function contaFiltri(voci: VoceElenco[], ricerca: string): Record<FiltroE
   }
 }
 
+/** Le righe (bollettini) dietro alle voci dell'elenco, senza doppioni. */
+export function righeDelleVoci(voci: VoceElenco[]): RigaElenco[] {
+  const viste = new Set<string>()
+  const righe: RigaElenco[] = []
+  for (const voce of voci) {
+    for (const riga of voce.tipo === "singola" ? [voce.riga] : voce.righe) {
+      if (viste.has(riga.iuv)) continue
+      viste.add(riga.iuv)
+      righe.push(riga)
+    }
+  }
+  return righe
+}
+
 export function statoVoce(voce: VoceElenco): StatoPagamento {
   return voce.tipo === "singola" ? voce.riga.stato : statoGruppo(voce.gruppo)
 }
