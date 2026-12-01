@@ -5,28 +5,23 @@ import { FileSpreadsheet, FileText, Upload } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { StampaRegistro } from "@/components/stampa-registro"
-import { FILTRI } from "@/lib/pagamenti/filtra"
 import type { Periodo } from "@/lib/pagamenti/periodo"
 import type { FiltroElenco } from "@/lib/pagamenti/tipi"
 
 export function BarraStrumenti({
   filtro,
   ricerca,
-  conteggi,
   importando,
   anno,
   periodo,
-  onFiltro,
   onRicerca,
   onFile,
 }: {
   filtro: FiltroElenco
   ricerca: string
-  conteggi: Record<FiltroElenco, number>
   importando: boolean
   anno: string
   periodo: Periodo
-  onFiltro: (filtro: FiltroElenco) => void
   onRicerca: (valore: string) => void
   onFile: (file: File) => void
 }) {
@@ -73,25 +68,6 @@ export function BarraStrumenti({
             {importando ? "Importazione…" : "Importa CSV"}
           </Button>
         </div>
-      </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtri">
-        {FILTRI.map((voce) => {
-          const attivo = voce.id === filtro
-          const conteggio = conteggi[voce.id]
-          return (
-            <Button
-              key={voce.id}
-              type="button"
-              size="sm"
-              variant={attivo ? "default" : "outline"}
-              aria-pressed={attivo}
-              onClick={() => onFiltro(voce.id)}
-            >
-              {voce.etichetta}
-              <span className="text-xs opacity-80">{conteggio}</span>
-            </Button>
-          )
-        })}
       </div>
     </div>
   )

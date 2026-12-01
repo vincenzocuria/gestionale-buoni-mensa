@@ -1,3 +1,4 @@
+import { X } from "lucide-react"
 import { formatDataIt } from "@/lib/format/data-it"
 import { formatEuro } from "@/lib/format/euro"
 import type { RiepilogoImport as Riepilogo } from "@/lib/pagamenti/tipi"
@@ -12,10 +13,20 @@ const VOCI: { chiave: Exclude<keyof Riepilogo, "errori" | "mensaSuAltroServizio"
   { chiave: "altriServizi", etichetta: "Altri servizi (non mensa)" },
 ]
 
-export function RiepilogoImport({ riepilogo }: { riepilogo: Riepilogo }) {
+export function RiepilogoImport({ riepilogo, onChiudi }: { riepilogo: Riepilogo; onChiudi: () => void }) {
   return (
     <section className="rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10" aria-live="polite">
-      <p className="text-sm font-medium">Riepilogo import · {riepilogo.righeLette} righe lette</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm font-medium">Esito dell&apos;ultimo import · {riepilogo.righeLette} righe lette</p>
+        <button
+          type="button"
+          onClick={onChiudi}
+          aria-label="Chiudi l'esito dell'import"
+          className="-mt-1 -mr-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
       <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {VOCI.map((voce) => (
           <div key={voce.chiave} className="flex gap-1">
