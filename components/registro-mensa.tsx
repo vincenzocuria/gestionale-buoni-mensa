@@ -7,7 +7,8 @@ import { AzioniConsegnaGruppo } from "@/components/azioni-consegna-gruppo"
 import { BarraStrumenti } from "@/components/barra-strumenti"
 import { ElencoPagamenti } from "@/components/elenco-pagamenti"
 import { FiltroPeriodo } from "@/components/filtro-periodo"
-import { ModalePersona } from "@/components/modale-persona"
+import { ModalePagamentoManuale } from "@/components/modale-pagamento-manuale"
+import { ModalePersona, type AzioniManuali } from "@/components/modale-persona"
 import { RiepilogoImport } from "@/components/riepilogo-import"
 import { SelettoreAnno } from "@/components/selettore-anno"
 import { StrisciaKpi } from "@/components/striscia-kpi"
@@ -64,6 +65,8 @@ export function RegistroMensa() {
   const [importando, setImportando] = useState(false)
   const [pendingIuv, setPendingIuv] = useState<string | null>(null)
   const [erroreAzione, setErroreAzione] = useState<string | null>(null)
+  const [manualeAperto, setManualeAperto] = useState(false)
+  const [avviso, setAvviso] = useState<string | null>(null)
   const router = useRouter()
 
   const leggi = useCallback(async () => {
@@ -185,6 +188,38 @@ export function RegistroMensa() {
     }
   }
 
+  async function aggiorna() {
+    const fresco = await leggi()
+    if (fresco) setCarico(fresco)
+  }
+
+  const azioniManuali: AzioniManuali = {
+    async onAllega(iuv, file) {
+      setErroreAzione(null)
+      const body = new FormData()
+      body.set("ricevuta", file)
+      const risposta = await fetch(`/api/pagamenti/${encodeURIComponent(iuv)}/allegati`, { method: "POST", body }).catch(() => null)
+      const corpo = await risposta?.json().catch(() => null)
+      if (!risposta?.ok) {
+        setErroreAzione(corpo?.errore ?? "Ricevuta non salvata.")
+        return
+      }
+      await aggiorna()
+    },
+    async onElimina(iuv) {
+      setErroreAzione(null)
+      const risposta = await fetch(`/api/pagamenti/${encodeURIComponent(iuv)}`, { method: "DELETE" }).catch(() => null)
+      const corpo = await risposta?.json().catch(() => null)
+      if (!risposta?.ok) {
+        setErroreAzione(corpo?.errore ?? "Cancellazione non riuscita.")
+        return
+      }
+      setPersonaAperta(null)
+      setAvviso("Pagamento manuale cancellato.")
+      await aggiorna()
+    },
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6">
       <div className="border-b border-border pb-5">
@@ -229,6 +264,10 @@ export function RegistroMensa() {
             setPagina(1)
           }}
           onFile={importa}
+          onManuale={() => {
+            setAvviso(null)
+            setManualeAperto(true)
+          }}
         />
         <FiltroPeriodo
           periodo={periodo}
@@ -242,6 +281,11 @@ export function RegistroMensa() {
         {erroreImport ? (
           <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
             {erroreImport}
+          </p>
+        ) : null}
+        {avviso ? (
+          <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm ring-1 ring-rose-200" role="status">
+            {avviso}
           </p>
         ) : null}
         {erroreAzione ? (
@@ -317,6 +361,22 @@ export function RegistroMensa() {
                 onAzione={(azione, dettaglio) => consegna(riga.iuv, azione, dettaglio)}
               />
             )}
+            manuali={azioniManuali}
+          />
+        ) : null}
+        {manualeAperto ? (
+          <ModalePagamentoManuale
+            onChiudi={() => setManualeAperto(false)}
+            onRegistrato={async (riga) => {
+              setManualeAperto(false)
+              setAvviso(
+                riga
+                  ? `Pagamento manuale registrato come anomalia: ${riga.debitore}, codice ${riga.iuv}.`
+                  : "Pagamento manuale registrato come anomalia.",
+              )
+              if (riga?.annoScolastico) setAnno(riga.annoScolastico)
+              await aggiorna()
+            }}
           />
         ) : null}
       </div>

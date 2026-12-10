@@ -15,7 +15,8 @@ export function filtraPagamenti(righe: RigaElenco[], filtro: FiltroElenco, ricer
   if (filtro === "anomalie") {
     const analisi = analizzaBlocchetti(righe)
     return righe.filter(
-      (riga) => analisi.perIuv.get(riga.iuv)?.esito === "anomalia" && corrispondeRicerca(riga, ago),
+      (riga) =>
+        (analisi.perIuv.get(riga.iuv)?.esito === "anomalia" || Boolean(riga.manuale)) && corrispondeRicerca(riga, ago),
     )
   }
   return righe.filter((riga) => corrispondeFiltro(riga, filtro) && corrispondeRicerca(riga, ago))

@@ -5,6 +5,7 @@ import { formatDataIt } from "@/lib/format/data-it"
 import { formatEuro } from "@/lib/format/euro"
 import type { RigaElenco } from "@/lib/pagamenti/tipi"
 import { ETICHETTA_STATO } from "@/lib/pagamenti/stato"
+import { testoManuale } from "@/lib/pagamenti/manuale"
 
 export type Foglio = {
   nome: string
@@ -33,6 +34,8 @@ function foglioElenco(elenco: RigaElenco[], analisi: AnalisiAudit): Foglio {
       "Stato",
       "Consegna",
       "Audit",
+      "Origine",
+      "Nota",
     ],
     righe: elenco.map((riga) => {
       const esito = analisi.perIuv.get(riga.iuv)
@@ -48,7 +51,9 @@ function foglioElenco(elenco: RigaElenco[], analisi: AnalisiAudit): Foglio {
         riga.iuv,
         ETICHETTA_STATO[riga.stato],
         testoConsegne(riga.consegneIl),
-        esito?.testo || esito?.esito || "",
+        riga.manuale ? [`Anomalia: ${testoManuale(riga)}`, esito?.testo].filter(Boolean).join(" · ") : esito?.testo || esito?.esito || "",
+        riga.manuale ? `Manuale: ${riga.manuale.metodo}` : "PagoPA (Siscom)",
+        riga.manuale ? riga.manuale.nota : "",
       ]
     }),
   }

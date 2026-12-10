@@ -17,7 +17,7 @@ const SCELTE: { id: Contenuto; titolo: string; testo: string }[] = [
   {
     id: "con_anomalie",
     titolo: "Da consegnare e anomalie",
-    testo: "Aggiunge gli importi che non fanno blocchetti interi, evidenziati, con la cifra da chiarire.",
+    testo: "Aggiunge gli importi che non fanno blocchetti interi e i pagamenti registrati a mano, evidenziati.",
   },
 ]
 

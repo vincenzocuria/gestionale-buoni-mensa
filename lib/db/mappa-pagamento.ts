@@ -27,6 +27,11 @@ export const COLONNE_PAGAMENTO = [
   "blocchetti_consegnati",
   "anno_scolastico",
   "consegne_il",
+  "origine",
+  "metodo",
+  "nota",
+  "registrato_da",
+  "registrato_il",
 ] as const
 
 export type ColonnaPagamento = (typeof COLONNE_PAGAMENTO)[number]
@@ -55,6 +60,17 @@ export function daRigaDb(row: RigaDb): Pagamento {
     blocchettiDovuti: Number(row.blocchetti_dovuti),
     blocchettiConsegnati: Number(row.blocchetti_consegnati),
     consegneIl: leggiConsegne(row.consegne_il),
+    ...(row.origine === "manuale"
+      ? {
+          manuale: {
+            metodo: testo(row.metodo),
+            nota: testo(row.nota),
+            registratoDa: testo(row.registrato_da),
+            registratoIl: dataONull(row.registrato_il),
+            allegati: [],
+          },
+        }
+      : {}),
   }
 }
 
@@ -82,11 +98,22 @@ export function rigaPagamento(pagamento: Pagamento): Record<ColonnaPagamento, st
     blocchetti_consegnati: pagamento.blocchettiConsegnati,
     anno_scolastico: pagamento.annoScolastico,
     consegne_il: scriviConsegne(pagamento.consegneIl),
+    origine: pagamento.manuale ? "manuale" : "siscom",
+    metodo: pagamento.manuale?.metodo ?? "",
+    nota: pagamento.manuale?.nota ?? "",
+    registrato_da: pagamento.manuale?.registratoDa ?? "",
+    registrato_il: pagamento.manuale?.registratoIl ?? null,
   }
 }
 
 function testo(valore: unknown): string {
   if (valore == null) return ""
+  return String(valore)
+}
+
+function dataONull(valore: unknown): string | null {
+  if (valore == null || valore === "") return null
+  if (valore instanceof Date) return valore.toISOString()
   return String(valore)
 }
 

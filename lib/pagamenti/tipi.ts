@@ -24,6 +24,25 @@ export type Pagamento = RigaSiscom & {
   blocchettiDovuti: number
   blocchettiConsegnati: number
   consegneIl: string[]
+  /** Solo per i pagamenti registrati a mano (fuori da PagoPA/Siscom): sono sempre un'anomalia. */
+  manuale?: DatiManuale | null
+}
+
+export type AllegatoInfo = {
+  id: number
+  nomeFile: string
+  tipoMime: string
+  dimensione: number
+}
+
+export type DatiManuale = {
+  /** Es. «Bollettino postale». */
+  metodo: string
+  nota: string
+  registratoDa: string
+  /** ISO con fuso, quando è stato registrato nell'app. */
+  registratoIl: string | null
+  allegati: AllegatoInfo[]
 }
 
 export type StatoPagamento = "non_pagato" | "da_consegnare" | "consegnato"
@@ -43,6 +62,7 @@ export type RigaElenco = {
   dataScadenza: string | null
   annoScolastico: string
   stato: StatoPagamento
+  manuale?: DatiManuale | null
 }
 
 export type FiltroElenco =

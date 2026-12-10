@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef } from "react"
-import { FileSpreadsheet, FileText, Upload } from "lucide-react"
+import { FilePlus2, FileSpreadsheet, FileText, Upload } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { StampaRegistro } from "@/components/stampa-registro"
@@ -16,6 +16,7 @@ export function BarraStrumenti({
   periodo,
   onRicerca,
   onFile,
+  onManuale,
 }: {
   filtro: FiltroElenco
   ricerca: string
@@ -24,6 +25,7 @@ export function BarraStrumenti({
   periodo: Periodo
   onRicerca: (valore: string) => void
   onFile: (file: File) => void
+  onManuale: () => void
 }) {
   const input = useRef<HTMLInputElement>(null)
 
@@ -63,6 +65,10 @@ export function BarraStrumenti({
               if (file) onFile(file)
             }}
           />
+          <Button type="button" variant="outline" onClick={onManuale} title="Pagamento fatto fuori da PagoPA (es. bollettino postale): resta un'anomalia">
+            <FilePlus2 />
+            Pagamento manuale
+          </Button>
           <Button type="button" disabled={importando} onClick={() => input.current?.click()}>
             <Upload />
             {importando ? "Importazione…" : "Importa CSV"}

@@ -17,5 +17,6 @@ export function aVista(pagamento: Pagamento): RigaElenco {
     dataScadenza: pagamento.dataScadenza,
     annoScolastico: pagamento.annoScolastico,
     stato: statoPagamento(pagamento),
+    ...(pagamento.manuale ? { manuale: pagamento.manuale } : {}),
   }
 }

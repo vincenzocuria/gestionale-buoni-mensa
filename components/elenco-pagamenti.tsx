@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { cn } from "cn"
+import { BadgeManuale } from "@/components/info-manuale"
 import { IntestazioneOrdine } from "@/components/intestazione-ordine"
 import { Paginazione } from "@/components/paginazione"
 import type { GruppoAudit } from "@/lib/audit/tipi"
@@ -143,6 +144,11 @@ export function ElencoPagamenti({
                 >
                   <TableCell className="whitespace-normal font-medium">
                     <NomePersona nome={voce.riga.debitore} onApri={() => onApriPersona(chiaveVoce(voce))} />
+                    {voce.riga.manuale ? (
+                      <div className="mt-1">
+                        <BadgeManuale manuale={voce.riga.manuale} />
+                      </div>
+                    ) : null}
                   </TableCell>
                   <TableCell>{formatEuro(voce.riga.importoCentesimi)}</TableCell>
                   <TableCell className="whitespace-normal">
@@ -172,7 +178,14 @@ export function ElencoPagamenti({
               onClick={() => onApriPersona(chiaveVoce(voce))}
             >
               <div className="flex items-start justify-between gap-3">
-                <NomePersona nome={voce.riga.debitore} onApri={() => onApriPersona(chiaveVoce(voce))} />
+                <div>
+                  <NomePersona nome={voce.riga.debitore} onApri={() => onApriPersona(chiaveVoce(voce))} />
+                  {voce.riga.manuale ? (
+                    <div className="mt-1">
+                      <BadgeManuale manuale={voce.riga.manuale} />
+                    </div>
+                  ) : null}
+                </div>
                 <StatoPagamentoBadge stato={voce.riga.stato} />
               </div>
               <SchedaMobile
@@ -194,7 +207,10 @@ export function ElencoPagamenti({
               onClick={() => onApriPersona(chiaveVoce(voce))}
             >
               <div className="flex items-start justify-between gap-3">
-                <NomePersona nome={voce.gruppo.debitore} onApri={() => onApriPersona(chiaveVoce(voce))} />
+                <div>
+                  <NomePersona nome={voce.gruppo.debitore} onApri={() => onApriPersona(chiaveVoce(voce))} />
+                  <BadgeManualiGruppo righe={voce.righe} />
+                </div>
                 <StatoPagamentoBadge stato={statoGruppo(voce.gruppo)} />
               </div>
               <SchedaMobile
@@ -242,6 +258,7 @@ function RigaGruppo({
     <TableRow className={cn("cursor-pointer", classeSfondoVoce(voce))} onClick={() => onApri(chiave)}>
       <TableCell className="whitespace-normal font-medium">
         <NomePersona nome={voce.gruppo.debitore} onApri={() => onApri(chiave)} />
+        <BadgeManualiGruppo righe={voce.righe} />
       </TableCell>
       <TableCell>{formatEuro(voce.gruppo.sommaCentesimi)}</TableCell>
       <TableCell className="whitespace-normal">
@@ -268,6 +285,16 @@ function RigaGruppo({
         </div>
       </TableCell>
     </TableRow>
+  )
+}
+
+function BadgeManualiGruppo({ righe }: { righe: RigaElenco[] }) {
+  const manuale = righe.find((riga) => riga.manuale)?.manuale
+  if (!manuale) return null
+  return (
+    <div className="mt-1">
+      <BadgeManuale manuale={manuale} />
+    </div>
   )
 }
 
@@ -365,6 +392,6 @@ function messaggioVuoto(totale: number, filtro: FiltroElenco, ricerca: string): 
   if (filtro === "consegnati") return "Nessun blocchetto risulta consegnato."
   if (filtro === "da_consegnare") return "Nessun blocchetto da consegnare."
   if (filtro === "paganti") return "Nessun bollettino pagato."
-  if (filtro === "anomalie") return "Nessuna anomalia: tutti i pagamenti tornano con i blocchetti da 40 €."
+  if (filtro === "anomalie") return "Nessuna anomalia: tutti i pagamenti tornano con i blocchetti da 40 € e passano da PagoPA."
   return "Nessun bollettino in elenco."
 }
