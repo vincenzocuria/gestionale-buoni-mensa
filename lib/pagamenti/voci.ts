@@ -80,9 +80,19 @@ export function dataPiuRecente(date: (string | null)[]): string | null {
   return valide.reduce((scelta, data) => (data > scelta ? data : scelta))
 }
 
+/** Anomalia: importo che non fa blocchetti interi, oppure pagamento registrato a mano fuori da PagoPA. */
+export function eVoceAnomala(voce: VoceElenco): boolean {
+  if (voce.tipo === "gruppo" && voce.gruppo.esito === "anomalia") return true
+  return voceManuale(voce)
+}
+
+export function voceManuale(voce: VoceElenco): boolean {
+  return voce.tipo === "singola" ? Boolean(voce.riga.manuale) : voce.righe.some((riga) => Boolean(riga.manuale))
+}
+
 function corrispondeFiltro(voce: VoceElenco, filtro: FiltroElenco): boolean {
   if (filtro === "tutti") return true
-  if (filtro === "anomalie") return voce.tipo === "gruppo" && voce.gruppo.esito === "anomalia"
+  if (filtro === "anomalie") return eVoceAnomala(voce)
   const stato = statoVoce(voce)
   if (filtro === "paganti") return stato !== "non_pagato"
   if (filtro === "non_paganti") return stato === "non_pagato"

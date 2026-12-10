@@ -1,5 +1,5 @@
 import type { StatoPagamento } from "@/lib/pagamenti/tipi"
-import { statoVoce, type VoceElenco } from "@/lib/pagamenti/voci"
+import { eVoceAnomala, statoVoce, type VoceElenco } from "@/lib/pagamenti/voci"
 
 const SFONDO: Record<StatoPagamento, string> = {
   da_consegnare: "bg-amber-100/80 hover:bg-amber-100",
@@ -8,7 +8,7 @@ const SFONDO: Record<StatoPagamento, string> = {
 }
 
 export function classeSfondoVoce(voce: VoceElenco): string {
-  if (voce.tipo === "gruppo" && voce.gruppo.esito === "anomalia") {
+  if (eVoceAnomala(voce)) {
     return "bg-rose-100/80 hover:bg-rose-100"
   }
   return SFONDO[statoVoce(voce)]

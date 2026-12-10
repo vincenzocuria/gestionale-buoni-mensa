@@ -20,6 +20,11 @@ export function calcolaKpi(righe: RigaElenco[]): Kpi {
   }
 
   const libri = conteggiBlocchetti(righe)
+  const analisi = analizzaBlocchetti(righe)
+  // Un pagamento manuale è sempre un'anomalia; se è già dentro un gruppo in anomalia conta una volta sola.
+  const manualiFuoriGruppo = righe.filter(
+    (riga) => riga.manuale && analisi.perIuv.get(riga.iuv)?.esito !== "anomalia",
+  ).length
 
   return {
     paganti: paganti.size,
@@ -28,6 +33,6 @@ export function calcolaKpi(righe: RigaElenco[]): Kpi {
     blocchettiConsegnati: libri.blocchettiConsegnati,
     incassatoCentesimi,
     daIncassareCentesimi,
-    anomalie: analizzaBlocchetti(righe).gruppi.filter((gruppo) => gruppo.esito === "anomalia").length,
+    anomalie: analisi.gruppi.filter((gruppo) => gruppo.esito === "anomalia").length + manualiFuoriGruppo,
   }
 }

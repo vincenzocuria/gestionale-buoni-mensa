@@ -15,6 +15,9 @@ export function applicaMerge(
     return { esito: "nuovo", record: nuovoPagamento(riga) }
   }
 
+  // Un pagamento registrato a mano non si tocca mai con l'export Siscom.
+  if (esistente.manuale) return { esito: "ignorato", record: null }
+
   const pagato = Boolean(esistente.dataPagamento)
   const completo =
     pagato &&

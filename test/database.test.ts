@@ -4,7 +4,17 @@ import assert from "node:assert/strict"
 import { after, before, test } from "node:test"
 import { etichettaImportabile, eAnnoImportato } from "../lib/anno-scolastico/calcola"
 import { applicaConsegna } from "../lib/consegna/applica"
-import { inserisci, leggiPerIuv, leggiTutti, salvaConsegna } from "../lib/db/pagamenti"
+import {
+  eliminaManuale,
+  inserisci,
+  inserisciAllegato,
+  leggiAllegato,
+  leggiPerIuv,
+  leggiTutti,
+  prossimoNumeroManuale,
+  salvaConsegna,
+} from "../lib/db/pagamenti"
+import { codiceManuale, leggiPagamentoManuale, pagamentoManuale } from "../lib/pagamenti/manuale"
 import { creaExcel } from "../lib/export/excel"
 import { applicaVista, righeAnno } from "../lib/export/leggi"
 import { creaPdf } from "../lib/export/pdf"
@@ -81,7 +91,7 @@ test("migrazioni: idempotenti e registrate", { skip: saltaDb }, async () => {
   migra(db.urlAdmin)
   migra(db.urlAdmin)
   const versioni = await db.admin<{ versione: string }[]>`select versione from mensa.migrazioni order by versione`
-  assert.deepEqual(versioni.map((v) => v.versione), ["001_mensa", "002_accesso_suite"])
+  assert.deepEqual(versioni.map((v) => v.versione), ["001_mensa", "002_accesso_suite", "003_pagamenti_manuali"])
 })
 
 test("schema: nomi e tipi delle colonne per l'importatore", { skip: saltaDb }, async () => {
@@ -91,6 +101,14 @@ test("schema: nomi e tipi delle colonne per l'importatore", { skip: saltaDb }, a
     order by table_name, ordinal_position`
   const testo = colonne.map((c) => `${c.tabella}.${c.colonna}:${c.tipo}${c.nullable === "YES" ? "?" : ""}`)
   assert.deepEqual(testo, [
+    "allegati_pagamento.id:bigint",
+    "allegati_pagamento.iuv:text",
+    "allegati_pagamento.nome_file:text",
+    "allegati_pagamento.tipo_mime:text",
+    "allegati_pagamento.dimensione:integer",
+    "allegati_pagamento.contenuto:bytea",
+    "allegati_pagamento.caricato_il:timestamp with time zone",
+    "allegati_pagamento.caricato_da:text",
     "migrazioni.versione:text",
     "migrazioni.applicata_il:timestamp with time zone",
     "pagamenti.iuv:text",
@@ -115,6 +133,11 @@ test("schema: nomi e tipi delle colonne per l'importatore", { skip: saltaDb }, a
     "pagamenti.blocchetti_consegnati:integer",
     "pagamenti.anno_scolastico:text",
     "pagamenti.consegne_il:text",
+    "pagamenti.origine:text",
+    "pagamenti.metodo:text",
+    "pagamenti.nota:text",
+    "pagamenti.registrato_da:text",
+    "pagamenti.registrato_il:timestamp with time zone?",
     "registro_attivita.id:bigint",
     "registro_attivita.ts:timestamp with time zone",
     "registro_attivita.utente_id:text?",
@@ -290,4 +313,48 @@ test("anno scolastico: la funzione SQL segue etichettaImportabile", { skip: salt
   const letti = await Promise.all(casi.map(async ([iuv]) => (await leggiPerIuv(db.sql, iuv))?.annoScolastico))
   assert.deepEqual(letti, attesi)
   assert.equal(n, attesi.filter(Boolean).length)
+})
+
+test("pagamento manuale: andata e ritorno, ricevuta, import e cancellazione come mensa_app", { skip: saltaDb }, async () => {
+  await svuota()
+  const letto = leggiPagamentoManuale(
+    {
+      cognome: "MARRANGHELLI",
+      nome: "CAROL",
+      importo: "40,00",
+      dataPagamento: "2026-12-10",
+      metodo: "Bollettino postale",
+      nota: "Bollettino postale intestato al Comune",
+      consegnati: "1",
+      consegnatiIl: "2026-12-10T09:46",
+    },
+    "2026-12-10",
+  )
+  assert.ok(letto.ok)
+  if (!letto.ok) return
+  const n1 = await prossimoNumeroManuale(db.sql)
+  const n2 = await prossimoNumeroManuale(db.sql)
+  assert.equal(n2, n1 + 1)
+  const codice = codiceManuale("2026-12-10", n1)
+  const originale = pagamentoManuale(letto.dati, codice, "Vincenzo", "2026-12-10T09:56:00.000Z")
+  await inserisci(db.sql, originale)
+  const contenuto = new TextEncoder().encode("%PDF-1.7 ricevuta")
+  const id = await inserisciAllegato(db.sql, { iuv: codice, nomeFile: "ricevuta.pdf", tipoMime: "application/pdf", contenuto, caricatoDa: "Vincenzo" })
+
+  const riletto = await leggiPerIuv(db.sql, codice)
+  assert.deepEqual(riletto, {
+    ...originale,
+    manuale: { ...originale.manuale!, allegati: [{ id, nomeFile: "ricevuta.pdf", tipoMime: "application/pdf", dimensione: contenuto.byteLength }] },
+  })
+  assert.equal((await leggiTutti(db.sql)).find((p) => p.iuv === codice)?.manuale?.allegati.length, 1)
+  const file = await leggiAllegato(db.sql, codice, id)
+  assert.equal(Buffer.from(file!.contenuto).toString(), "%PDF-1.7 ricevuta")
+  assert.equal(await leggiAllegato(db.sql, "altro", id), null)
+
+  // Un bollettino Siscom non si cancella; quello manuale sì, con le ricevute.
+  await inserisci(db.sql, pagamento("SISCOM-1"))
+  assert.equal(await eliminaManuale(db.sql, "SISCOM-1"), false)
+  assert.equal(await eliminaManuale(db.sql, codice), true)
+  const [{ n }] = await db.sql<{ n: number }[]>`select count(*)::int as n from allegati_pagamento`
+  assert.equal(n, 0)
 })

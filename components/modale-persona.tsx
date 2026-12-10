@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { DialogModale } from "@/components/dialog-modale"
+import { BadgeManuale, InfoManuale } from "@/components/info-manuale"
 import { StatoPagamentoBadge } from "@/components/stato-pagamento"
 import { TempiConsegna } from "@/components/tempi-consegna"
 import { Badge } from "@/components/ui/badge"
@@ -17,11 +18,13 @@ export function ModalePersona({
   onChiudi,
   azioni,
   azioniGruppo,
+  manuali,
 }: {
   storico: StoricoPersona
   onChiudi: () => void
   azioni: (riga: RigaElenco) => ReactNode
   azioniGruppo: (gruppo: GruppoAudit) => ReactNode
+  manuali?: AzioniManuali
 }) {
   return (
     <DialogModale className="w-[min(44rem,calc(100%-2rem))]" onChiudi={onChiudi}>
@@ -40,7 +43,13 @@ export function ModalePersona({
         <StoricoConsegne consegne={storico.consegne} />
         <div className="mt-4 flex flex-col gap-5">
           {storico.anni.map((scheda) => (
-            <AnnoScheda key={scheda.annoScolastico} scheda={scheda} azioni={azioni} azioniGruppo={azioniGruppo} />
+            <AnnoScheda
+              key={scheda.annoScolastico}
+              scheda={scheda}
+              azioni={azioni}
+              azioniGruppo={azioniGruppo}
+              manuali={manuali}
+            />
           ))}
         </div>
       </div>
@@ -67,14 +76,21 @@ function StoricoConsegne({ consegne }: { consegne: StoricoPersona["consegne"] })
   )
 }
 
+export type AzioniManuali = {
+  onAllega: (iuv: string, file: File) => Promise<void>
+  onElimina: (iuv: string) => Promise<void>
+}
+
 function AnnoScheda({
   scheda,
   azioni,
   azioniGruppo,
+  manuali,
 }: {
   scheda: SchedaPersona
   azioni: (riga: RigaElenco) => ReactNode
   azioniGruppo: (gruppo: GruppoAudit) => ReactNode
+  manuali?: AzioniManuali
 }) {
   return (
     <section>
@@ -92,9 +108,9 @@ function AnnoScheda({
         {scheda.voci.map((voce) => (
           <li key={voce.id} className="rounded-xl p-3 ring-1 ring-foreground/10">
             {voce.tipo === "singola" ? (
-              <PagamentoSingolo voce={voce} azioni={azioni} />
+              <PagamentoSingolo voce={voce} azioni={azioni} manuali={manuali} />
             ) : (
-              <PagamentoGruppo voce={voce} azioni={azioniGruppo} />
+              <PagamentoGruppo voce={voce} azioni={azioniGruppo} manuali={manuali} />
             )}
           </li>
         ))}
@@ -106,17 +122,23 @@ function AnnoScheda({
 function PagamentoSingolo({
   voce,
   azioni,
+  manuali,
 }: {
   voce: Extract<VoceElenco, { tipo: "singola" }>
   azioni: (riga: RigaElenco) => ReactNode
+  manuali?: AzioniManuali
 }) {
   const riga = voce.riga
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium">{formatEuro(riga.importoCentesimi)}</p>
-        <StatoPagamentoBadge stato={riga.stato} />
+        <div className="flex flex-wrap justify-end gap-1">
+          {riga.manuale ? <BadgeManuale manuale={riga.manuale} /> : null}
+          <StatoPagamentoBadge stato={riga.stato} />
+        </div>
       </div>
+      {riga.manuale ? <InfoManuale iuv={riga.iuv} manuale={riga.manuale} onAllega={manuali?.onAllega} onElimina={manuali?.onElimina} /> : null}
       <Dettaglio
         pagamento={riga.dataPagamento}
         scadenza={riga.dataScadenza}
@@ -134,9 +156,11 @@ function PagamentoSingolo({
 function PagamentoGruppo({
   voce,
   azioni,
+  manuali,
 }: {
   voce: Extract<VoceElenco, { tipo: "gruppo" }>
   azioni: (gruppo: GruppoAudit) => ReactNode
+  manuali?: AzioniManuali
 }) {
   const anomalia = voce.gruppo.esito === "anomalia"
   return (
@@ -157,6 +181,9 @@ function PagamentoGruppo({
               tempi={riga.consegneIl}
               consegnati={Math.max(riga.blocchettiConsegnati, riga.consegneIl.length)}
             />
+            {riga.manuale ? (
+              <InfoManuale iuv={riga.iuv} manuale={riga.manuale} onAllega={manuali?.onAllega} onElimina={manuali?.onElimina} />
+            ) : null}
           </li>
         ))}
       </ul>

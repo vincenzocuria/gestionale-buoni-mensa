@@ -2,7 +2,7 @@ import { analizzaBlocchetti } from "@/lib/audit/gruppi"
 import { formatEuro } from "@/lib/format/euro"
 import { filtraPeriodo, PERIODO_VUOTO, type Periodo } from "@/lib/pagamenti/periodo"
 import type { RigaElenco } from "@/lib/pagamenti/tipi"
-import { compattaElenco, dataPiuRecente, filtraVoci, statoVoce, type VoceElenco } from "@/lib/pagamenti/voci"
+import { compattaElenco, dataPiuRecente, eVoceAnomala, filtraVoci, statoVoce, type VoceElenco } from "@/lib/pagamenti/voci"
 
 /** Una riga del registro cartaceo: una famiglia (o un gruppo di bollettini accorpati). */
 export type RigaRegistro = {
@@ -46,7 +46,14 @@ export function totaliRegistro(righe: RigaRegistro[]): { famiglie: number; blocc
 }
 
 function eAnomalia(voce: VoceElenco): boolean {
-  return voce.tipo === "gruppo" && voce.gruppo.esito === "anomalia"
+  return eVoceAnomala(voce)
+}
+
+function notaManuale(righe: RigaElenco[]): string | null {
+  const manuali = righe.filter((riga) => riga.manuale)
+  if (manuali.length === 0) return null
+  // Breve: nella cella del registro cartaceo c'è posto per una riga sola.
+  return manuali.map((riga) => `Anomalia: pagato fuori PagoPA (${riga.manuale?.metodo.toLowerCase()})`).join(" · ")
 }
 
 function aRigaRegistro(voce: VoceElenco): RigaRegistro {
@@ -60,8 +67,8 @@ function aRigaRegistro(voce: VoceElenco): RigaRegistro {
       totali: riga.blocchettiDovuti,
       dataPagamento: riga.dataPagamento,
       iuv: [riga.iuv],
-      anomalia: false,
-      nota: null,
+      anomalia: Boolean(riga.manuale),
+      nota: notaManuale([riga]),
     }
   }
   const { gruppo, righe } = voce
@@ -75,9 +82,12 @@ function aRigaRegistro(voce: VoceElenco): RigaRegistro {
     totali: gruppo.blocchetti,
     dataPagamento: dataPiuRecente(righe.map((riga) => riga.dataPagamento)),
     iuv: (pagate.length > 0 ? pagate : righe).map((riga) => riga.iuv),
-    anomalia,
-    nota: anomalia
-      ? `Anomalia: ${formatEuro(gruppo.residuoCentesimi)} da chiarire`
-      : `${righe.length} bollettini accorpati`,
+    anomalia: anomalia || righe.some((riga) => Boolean(riga.manuale)),
+    nota: [
+      anomalia ? `Anomalia: ${formatEuro(gruppo.residuoCentesimi)} da chiarire` : `${righe.length} bollettini accorpati`,
+      notaManuale(righe),
+    ]
+      .filter(Boolean)
+      .join(" · "),
   }
 }
